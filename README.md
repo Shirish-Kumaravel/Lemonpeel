@@ -77,5 +77,3 @@ Tests use scripted model replies and runner outcomes. `npm run check:llm` separa
 - The mock runner returns fake URLs; existing images provide prompt context, not actual video input files.
 - Requests wait for generation and agent continuation; background execution is not implemented.
 - Scripted tests verify backend behavior, not reliable adherence to conversational instructions.
-
-See [PLAN.md](PLAN.md) for the detailed design.
