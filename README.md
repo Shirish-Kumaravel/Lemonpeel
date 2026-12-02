@@ -49,7 +49,6 @@ server/
   http.ts              HTTP routes
   session.ts           In-memory session state
 shared/                Public types, configuration helpers and errors
-test/                  Agent, HTTP and provider tests
 ```
 
 ## HTTP API
@@ -66,14 +65,12 @@ A paid gate returns `approvalId`, `nodeId`, `cost` and `balance`. Resolve it bef
 
 ```sh
 npm run check
-npm test
 ```
 
-Tests use scripted model replies and runner outcomes. `npm run check:llm` separately checks the live provider's tool calling.
+`npm run check:llm` separately checks the live provider's tool calling.
 
 ## Current limits
 
 - State lives in memory and is cleared when the backend restarts.
 - The mock runner returns fake URLs; existing images provide prompt context, not actual video input files.
 - Requests wait for generation and agent continuation; background execution is not implemented.
-- Scripted tests verify backend behavior, not reliable adherence to conversational instructions.
