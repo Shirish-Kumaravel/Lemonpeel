@@ -1,0 +1,22 @@
+{
+  "name": "lemonpeel-canvas-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import tsx server/index.ts",
+    "chat": "node --import tsx client/index.ts",
+    "check": "tsc --noEmit",
+    "check:llm": "node --import tsx server/llm_provider/check.ts",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "openai": "^6.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}
