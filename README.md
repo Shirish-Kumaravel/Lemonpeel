@@ -51,6 +51,62 @@ server/
 shared/                Public types, configuration helpers and errors
 ```
 
+## Controller and state
+
+`AgentController` coordinates HTTP requests, the LLM, canvas tools, and paid approvals. Each conversation has its own session in memory.
+
+**What it stores**
+
+```text
+AgentController
+├── sessions: session ID → Session
+│   └── Session
+│       ├── credits / reserved       Available and held credits
+│       ├── canvas                   Nodes, prompts, statuses, outputs
+│       ├── messages                 Conversation and tool results
+│       ├── pendingCalls             Tool calls waiting to be handled
+│       ├── approvals                Recorded decisions and run outcomes
+│       ├── pendingApprovalId        Current paid gate, if any
+│       └── status / message / busy  Activity, displayed reply, write lock
+│
+└── operations: approval ID → in-flight request
+    Allows duplicate approvals to await the same operation
+```
+
+Proposals and conversational go-aheads live in `messages`. The controller stores no separate plan or execution phase.
+
+**How requests flow**
+
+```mermaid
+flowchart TD
+    Chat["POST /chat → chat()"] --> Loop["advance(): call LLM with history and current state"]
+    Loop --> Response{"Model response"}
+
+    Response -->|Text| Reply["Return assistant reply"]
+
+    Response -->|list_nodes or create_node| Free["Execute tool and record its result"]
+    Free --> Loop
+
+    Response -->|run_node| Gate["Keep tool call pending<br/>Create approval and return gate"]
+
+    Gate --> Approve["POST /approve → approve()"]
+    Approve --> Decision{"User decision"}
+    Decision -->|Approve| Run["Reserve credits → run<br/>Capture on success or refund on failure"]
+    Decision -->|Decline| Decline["Record decline; no charge"]
+
+    Run --> Result["Answer the original tool call"]
+    Decline --> Result
+    Result --> Loop
+```
+
+At a paid gate, the original `run_node` call stays pending. Approval or decline supplies its result using the same tool-call ID, allowing the conversation to continue correctly.
+
+After a decline or final runner failure, remaining queued calls receive `not_executed` results before the LLM reconsiders.
+
+Only one modifying request runs per session at a time. Recorded decisions and in-flight operations prevent duplicate execution and charges.
+
+`GET /session/:id` returns a copied public snapshot without calling the LLM. Its `operations` field contains approval receipts; the controller's private `operations` map tracks in-flight requests.
+
 ## HTTP API
 
 | Method | Endpoint | Input / purpose |
